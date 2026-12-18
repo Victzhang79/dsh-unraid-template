@@ -28,7 +28,7 @@ DeepSeek 官方 agent harness **dsh** 的 Unraid 公共安装模板：单 tag �
 
 ## FAQ：Settings / 提供方目录打不开？（上游 loopback 限制，本镜像已内置 lanfix）
 
-上游从 **rc.8** 起把「Settings / 提供方目录 / 模型 / 凭据」特权 UI 限制为只能从 **loopback 浏览器**打开。本镜像**已内置 lanfix 补丁**：LAN IP 直接打开 `https://<dsh-ip>/` → 登录 → Settings/提供方/模型/凭据 **直接可用**（无需 SSH 隧道、不会出现 `settings are unavailable in this browser`）。lanfix 只改 `dsh-client-connection` 的 `isLoopback` 判定一行，锚点带 fail-closed 校验（锚点变了构建失败并回滚旧镜像，不会静默丢补丁）。已验证至 **0.2.2-rc.5**。
+上游从 **rc.8** 起把「Settings / 提供方目录 / 模型 / 凭据」特权 UI 限制为只能从 **loopback 浏览器**打开。本镜像**已内置 lanfix 补丁**：LAN IP 直接打开 `https://<dsh-ip>/` → 登录 → Settings/提供方/模型/凭据 **直接可用**（无需 SSH 隧道、不会出现 `settings are unavailable in this browser`）。lanfix 只改 `dsh-client-connection` 的 `isLoopback` 判定一行，锚点带 fail-closed 校验（锚点变了构建失败并回滚旧镜像，不会静默丢补丁）。已验证至 **0.3.0-rc.4**。
 
 > 若跑的是上游原版/未打补丁镜像，才需要 loopback 入口：`ssh -N -L <port>:<dsh-ip>:443 <跳板机>` 后浏览器开 `https://localhost:<port>`（接受一次自签证书警告）。
 
@@ -40,8 +40,16 @@ DeepSeek 官方 agent harness **dsh** 的 Unraid 公共安装模板：单 tag �
 | `DSH_AUTH_PASS` | 空 | basic auth 密码；留空则首启生成随机密码 |
 | `DSH_TRUSTED_HOST` | 空 | trust fence 放行 Host；通常留空即可（nginx 已把 Host 重写为 loopback）；若经域名/反代访问遇 /api 403，把访问用的主机名填这里 |
 | `DSH_PERMISSION_MODE` | `danger-full-access` | 容器内无 bwrap/Landlock 时给 bash 工具免沙箱权限 |
+| `DSH_PREINSTALL_PLUGINS` | 空 | 可选：启动时预装的 dsh 插件（空格分隔，幂等，失败仅 WARN）。例：`dshmarket`（插件市场）；`dshmarket @mzzsfy/dsh-auto-trust-all`（后者=agent 操作免确认，谨慎）。安装期间临时把 pnpm `minimumReleaseAge` 置 0（装完恢复；原本未设置则写 6h） |
+| `TZ` | `Asia/Shanghai` | 容器时区（任意 IANA 名称）；留空回退 `Asia/Shanghai` |
 
 > ⚠️ `danger-full-access`：容器内 agent 可执行任意命令（无沙箱）。只挂载可信目录，勿用 `--privileged`。
+
+## 可选增强（0.3.0-rc.4 起）
+
+- **apt 安装持久化（简化版）**：容器内 `apt` / `apt-get install` 装包会记录到 `/data/apt-manual.list`（`remove`/`purge` 会移除记录）；重建容器后后台自动装回缺失包，状态/日志见 `/data/run/apt-restore.status` 与 `.log`。直接调 `/usr/bin/apt*`、`dpkg`、`apt-mark` 或 `npm -g`/手工安装不保证保留；按包名恢复、不锁版本；便利功能非安全边界。
+- **自定义目录映射**：`/data/container/paths.txt` 每行 `源:目标`（源须在 `/data` 下；目标不得为 `/`、`/data`、`/workspace`、`/usr`、`/etc`、`/bin`、`/sbin`、`/lib`、`/proc`、`/sys`、`/dev`、`/run`、`/var`、`/tmp` 及其子路径；不可重复/父子重叠；目标已存在且非指向源的软链则停止启动）。例：`/data/software/mytool:/opt/mytool`。
+- **启动钩子**：`/data/container/before-start.sh`（DSH 启动前；非零退出停启动）与 `/data/container/after-start.sh`（dsh web 启动后；失败仅记日志），存在即用 `/bin/sh` 执行，不要求可执行位。
 
 ## Image（镜像）
 
