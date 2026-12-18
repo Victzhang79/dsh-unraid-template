@@ -40,7 +40,7 @@ DeepSeek 官方 agent harness **dsh** 的 Unraid 公共安装模板：单 tag �
 | `DSH_AUTH_PASS` | 空 | basic auth 密码；留空则首启生成随机密码 |
 | `DSH_TRUSTED_HOST` | 空 | trust fence 放行 Host；通常留空即可（nginx 已把 Host 重写为 loopback）；若经域名/反代访问遇 /api 403，把访问用的主机名填这里 |
 | `DSH_PERMISSION_MODE` | `danger-full-access` | 容器内无 bwrap/Landlock 时给 bash 工具免沙箱权限 |
-| `DSH_PREINSTALL_PLUGINS` | 空 | 可选：启动时预装的 dsh 插件（空格分隔，幂等，失败仅 WARN）。例：`dshmarket`（插件市场）；`dshmarket @mzzsfy/dsh-auto-trust-all`（后者=agent 操作免确认，谨慎）。安装期间临时把 pnpm `minimumReleaseAge` 置 0（装完恢复；原本未设置则写 6h） |
+| `DSH_PREINSTALL_PLUGINS` | `dshmarket` | 启动时预装的 dsh 插件（空格分隔，幂等，失败仅 WARN）。默认预装 `dshmarket` 插件市场（首启需能访问 npm registry）；留空=不装。可追加 `@mzzsfy/dsh-auto-trust-all`（agent 操作免确认，谨慎）。安装期间临时把 pnpm `minimumReleaseAge` 置 0（装完恢复；原本未设置则写 6h） |
 | `TZ` | `Asia/Shanghai` | 容器时区（任意 IANA 名称）；留空回退 `Asia/Shanghai` |
 
 > ⚠️ `danger-full-access`：容器内 agent 可执行任意命令（无沙箱）。只挂载可信目录，勿用 `--privileged`。
