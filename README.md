@@ -10,6 +10,10 @@ One-tag, dual-arch (**amd64 + arm64**) Unraid template for **DeepSeek Harness (d
 
 DeepSeek 官方 agent harness **dsh** 的 Unraid 公共安装模板：单 tag 双架构自适应，容器内 nginx（basic auth + 自签 TLS）反代、dsh 只绑 loopback，插件/配置/凭据持久化在 `/data`。
 
+## ⚠️ 重要提示：远程访问时「更多 → 登录」DeepSeek 账号登录会提示“登录失败”（上游限制，非本镜像问题）
+
+菜单里的 **更多 → 登录** 登录的是 **DeepSeek 平台账号**（官方 API 余额/额度），不是 dsh 网页登录。上游这个 OAuth 只接受 **loopback 回调**（`http://localhost:<端口>` / `http://127.0.0.1:<端口>`），远程 `https://<主机>/` 访问时会立即显示“登录失败”（点“重新登录”同样）。**不是本镜像的 bug，不影响本地模型、会话与 dsh 登录。** 想用 DeepSeek 官方 API：在该弹窗点 **「添加 API Key」**（或 Settings → 模型）填入 DeepSeek API Key 即可；账号登录仅能在 loopback 浏览器（如 SSH 端口转发）完成。
+
 ## Install（Unraid Community Apps 一键装）
 
 1. Unraid 的 **Apps → 右上角齿轮 → Template Repositories** → 添加：
