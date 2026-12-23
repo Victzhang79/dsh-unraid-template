@@ -32,7 +32,7 @@ DeepSeek 官方 agent harness **dsh** 的 Unraid 公共安装模板：单 tag �
 
 ## FAQ：Settings / 提供方目录打不开？（上游 loopback 限制，本镜像已内置 lanfix）
 
-上游从 **rc.8** 起把「Settings / 提供方目录 / 模型 / 凭据」特权 UI 限制为只能从 **loopback 浏览器**打开。本镜像**已内置 lanfix 补丁**：LAN IP 直接打开 `https://<dsh-ip>/` → 登录 → Settings/提供方/模型/凭据 **直接可用**（无需 SSH 隧道、不会出现 `settings are unavailable in this browser`）。lanfix 只改 `dsh-client-connection` 的 `isLoopback` 判定一行，锚点带 fail-closed 校验（锚点变了构建失败并回滚旧镜像，不会静默丢补丁）。已验证至 **0.3.0-rc.4**。
+上游从 **rc.8** 起把「Settings / 提供方目录 / 模型 / 凭据」特权 UI 限制为只能从 **loopback 浏览器**打开。本镜像**已内置 lanfix 补丁**：LAN IP 直接打开 `https://<dsh-ip>/` → 登录 → Settings/提供方/模型/凭据 **直接可用**（无需 SSH 隧道、不会出现 `settings are unavailable in this browser`）。lanfix 只改 `dsh-client-connection` 的 `isLoopback` 判定一行，锚点带 fail-closed 校验（锚点变了构建失败并回滚旧镜像，不会静默丢补丁）。已验证至 **0.3.0-rc.5**。
 
 > 若跑的是上游原版/未打补丁镜像，才需要 loopback 入口：`ssh -N -L <port>:<dsh-ip>:443 <跳板机>` 后浏览器开 `https://localhost:<port>`（接受一次自签证书警告）。
 
