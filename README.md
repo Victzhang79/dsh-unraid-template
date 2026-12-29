@@ -71,7 +71,7 @@ DeepSeek 官方 agent harness **dsh** 的 Unraid 公共安装模板：单 tag �
 ```yaml
 services:
   dsh:
-    image: crushleorey/dsh:latest
+    image: crushleorey/dsh:0.4.0-rc.2
     container_name: dsh
     restart: unless-stopped
     ports:
@@ -97,11 +97,11 @@ volumes:
 - **升级前**：先备份 `/data`（`tar czf dsh-data-$(date +%F).tgz -C /mnt/user/appdata/dsh/home .`），尤其是跨 rc 大版本时。`/data` 里的会话/插件/凭据不会被镜像覆盖，但上游 schema 变更不可逆。
 - **回滚镜像**：
   ```bash
-  docker pull crushleorey/dsh:0.3.0-rc.5   # 上一版（multi-arch）
-  # compose 把 image 改成 crushleorey/dsh:0.3.0-rc.5，Unraid 模板把 Repository 改成同值
+  docker pull crushleorey/dsh:0.4.0-rc.2   # 上一版（multi-arch）
+  # compose 把 image 改成 crushleorey/dsh:0.4.0-rc.2，Unraid 模板把 Repository 改成同值
   docker compose up -d
   ```
-  或 Unraid 模板把 Repository 改为 `crushleorey/dsh:0.3.0-rc.5` 后 Apply。回滚后若旧版读不了新 `/data`，用升级前的备份恢复。
+  或 Unraid 模板把 Repository 改为 `crushleorey/dsh:0.4.0-rc.2` 后 Apply。回滚后若旧版读不了新 `/data`，用升级前的备份恢复。
 - **已遇到的迁移坑（0.3.0-rc.5 → 0.4.0-rc.1）**：`dshmarket 1.88.8` 与 dsh 0.4.0 不兼容（日志 `skipping profile bundle "dshmarket": ... incompatible`）。本镜像默认 `DSH_PLUGIN_AUTOUPDATE=1` 自动升级到 `1.89.1` 并重启；手动等价命令：`docker exec dsh dsh plugin --profile web add dshmarket@latest`。
 - **GHCR 备用源**：`docker pull ghcr.io/victzhang79/dsh:0.4.0-rc.1`（或 `:latest`）；自动镜像 `latest` + 当前 npm 版本 tag，其他 tag 可在 Actions 手动 workflow_dispatch。
 
