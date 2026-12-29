@@ -64,7 +64,7 @@ DeepSeek 官方 agent harness **dsh** 的 Unraid 公共安装模板：单 tag �
 - **SameSite=Lax**：构建期把 DSH 会话 Cookie 从 `Strict` 改为 `Lax`（fail-closed 校验），修复跨站顶层链接/IDE 预览 iframe 进入时反复换票。
 - **UID/GID 映射**（可选）：`DSH_UID`/`DSH_GID` 见上表。
 - **插件兼容预检**：dsh 跳过不兼容 bundle 时不再静默；默认自动升级到 `@latest`（可关）。
-- **GHCR 镜像镜像**：`ghcr.io/victzhang79/dsh:<tag>`（Docker Hub 不可用时的备用源）。
+- **GHCR 备用源**：`ghcr.io/victzhang79/dsh:<tag>`；`latest` 与当前 npm 版本 tag 由 GitHub Actions 每日 04:30 自动镜像（workflow_dispatch 可按 tag 手动同步）。
 
 ## Compose 通用部署（非 Unraid 推荐）
 
@@ -103,7 +103,7 @@ volumes:
   ```
   或 Unraid 模板把 Repository 改为 `crushleorey/dsh:0.3.0-rc.5` 后 Apply。回滚后若旧版读不了新 `/data`，用升级前的备份恢复。
 - **已遇到的迁移坑（0.3.0-rc.5 → 0.4.0-rc.1）**：`dshmarket 1.88.8` 与 dsh 0.4.0 不兼容（日志 `skipping profile bundle "dshmarket": ... incompatible`）。本镜像默认 `DSH_PLUGIN_AUTOUPDATE=1` 自动升级到 `1.89.1` 并重启；手动等价命令：`docker exec dsh dsh plugin --profile web add dshmarket@latest`。
-- **GHCR 备用源**：`docker pull ghcr.io/victzhang79/dsh:0.4.0-rc.1`（或 `:latest`）；tag 与 Docker Hub 同步。
+- **GHCR 备用源**：`docker pull ghcr.io/victzhang79/dsh:0.4.0-rc.1`（或 `:latest`）；自动镜像 `latest` + 当前 npm 版本 tag，其他 tag 可在 Actions 手动 workflow_dispatch。
 
 ## 持久化边界（什么会保留）
 
