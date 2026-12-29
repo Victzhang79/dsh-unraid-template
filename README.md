@@ -45,6 +45,8 @@ DeepSeek 官方 agent harness **dsh** 的 Unraid 公共安装模板：单 tag �
 | `DSH_TRUSTED_HOST` | 空 | trust fence 放行 Host；通常留空即可（nginx 已把 Host 重写为 loopback）；若经域名/反代访问遇 /api 403，把访问用的主机名填这里 |
 | `DSH_PERMISSION_MODE` | `danger-full-access` | 容器内无 bwrap/Landlock 时给 bash 工具免沙箱权限 |
 | `DSH_PREINSTALL_PLUGINS` | `dshmarket` | 启动时预装的 dsh 插件（空格分隔，幂等，失败仅 WARN）。默认预装 `dshmarket` 插件市场（首启需能访问 npm registry）；留空=不装。可追加 `@mzzsfy/dsh-auto-trust-all`（agent 操作免确认，谨慎）。安装期间临时把 pnpm `minimumReleaseAge` 置 0（装完恢复；原本未设置则写 6h） |
+| `DSH_PLUGIN_AUTOUPDATE` | `1` | 启动时检测 dsh 日志里被跳过的**不兼容插件**；默认 `1` 自动 `plugin add <name>@latest` 并重启一次。设 `0` 只告警不自动升级 |
+| `DSH_UID` / `DSH_GID` | 空（root） | 可选。设成 `>=100` 的数字后：chown `/data` `/workspace`，dsh 与插件安装以该 UID/GID 运行（`setpriv`），让 bind mount 文件属主与宿主机一致。两边都留空=保持 root 行为不变；建议直接设成宿主 `id -u`/`id -g` |
 | `TZ` | `Asia/Shanghai` | 容器时区（任意 IANA 名称）；留空回退 `Asia/Shanghai` |
 
 > ⚠️ `danger-full-access`：容器内 agent 可执行任意命令（无沙箱）。只挂载可信目录，勿用 `--privileged`。
@@ -54,6 +56,65 @@ DeepSeek 官方 agent harness **dsh** 的 Unraid 公共安装模板：单 tag �
 - **apt 安装持久化（简化版）**：容器内 `apt` / `apt-get install` 装包会记录到 `/data/apt-manual.list`（`remove`/`purge` 会移除记录）；重建容器后后台自动装回缺失包，状态/日志见 `/data/run/apt-restore.status` 与 `.log`。直接调 `/usr/bin/apt*`、`dpkg`、`apt-mark` 或 `npm -g`/手工安装不保证保留；按包名恢复、不锁版本；便利功能非安全边界。
 - **自定义目录映射**：`/data/container/paths.txt` 每行 `源:目标`（源须在 `/data` 下；目标不得为 `/`、`/data`、`/workspace`、`/usr`、`/etc`、`/bin`、`/sbin`、`/lib`、`/proc`、`/sys`、`/dev`、`/run`、`/var`、`/tmp` 及其子路径；不可重复/父子重叠；目标已存在且非指向源的软链则停止启动）。例：`/data/software/mytool:/opt/mytool`。
 - **启动钩子**：`/data/container/before-start.sh`（DSH 启动前；非零退出停启动）与 `/data/container/after-start.sh`（dsh web 启动后；失败仅记日志），存在即用 `/bin/sh` 执行，不要求可执行位。
+
+## 安全加固（0.4.0-rc.1 起内置）
+
+- **nginx 限速**：全局每 IP `8r/s`（burst 120）防 basic auth 高速爆破；登录/重定向入口 `12r/m`（burst 5），超限返回 `429`。
+- **认证失败日志**：仅把 `401/403/429` 写入容器 stdout（`docker logs` 直接可见），格式只含方法/URI/状态，不含 query 与 Authorization，避免 token/密码泄露。
+- **SameSite=Lax**：构建期把 DSH 会话 Cookie 从 `Strict` 改为 `Lax`（fail-closed 校验），修复跨站顶层链接/IDE 预览 iframe 进入时反复换票。
+- **UID/GID 映射**（可选）：`DSH_UID`/`DSH_GID` 见上表。
+- **插件兼容预检**：dsh 跳过不兼容 bundle 时不再静默；默认自动升级到 `@latest`（可关）。
+- **GHCR 镜像镜像**：`ghcr.io/victzhang79/dsh:<tag>`（Docker Hub 不可用时的备用源）。
+
+## Compose 通用部署（非 Unraid 推荐）
+
+```yaml
+services:
+  dsh:
+    image: crushleorey/dsh:latest
+    container_name: dsh
+    restart: unless-stopped
+    ports:
+      - "443:443"
+    environment:
+      DSH_AUTH_USER: admin
+      DSH_AUTH_PASS: "请改成强密码"
+      DSH_PERMISSION_MODE: danger-full-access
+      DSH_PREINSTALL_PLUGINS: dshmarket
+      DSH_PLUGIN_AUTOUPDATE: "1"
+      TZ: Asia/Shanghai
+    volumes:
+      - dsh-data:/data
+      - ./workspace:/workspace
+volumes:
+  dsh-data:
+```
+
+打开 `https://<docker-host>/`，接受自签证书后登录。**Rootless Podman**：可用同一 Compose（`podman-compose`），如 bind mount 写权限报错，设置 `DSH_UID`/`DSH_GID` 为宿主机 `id -u`/`id -g`（容器会 chown `/data` `/workspace`）；若宿主端口 443 受限可映射到 8443，但需自备 TLS 反代或用 `docker run` 的端口映射（自签证书 SAN 仍是 192.168.50.31/127.0.0.1/localhost）。
+
+## 回滚与升级（必须读）
+
+- **升级前**：先备份 `/data`（`tar czf dsh-data-$(date +%F).tgz -C /mnt/user/appdata/dsh/home .`），尤其是跨 rc 大版本时。`/data` 里的会话/插件/凭据不会被镜像覆盖，但上游 schema 变更不可逆。
+- **回滚镜像**：
+  ```bash
+  docker pull crushleorey/dsh:0.3.0-rc.5   # 上一版（multi-arch）
+  # compose 把 image 改成 crushleorey/dsh:0.3.0-rc.5，Unraid 模板把 Repository 改成同值
+  docker compose up -d
+  ```
+  或 Unraid 模板把 Repository 改为 `crushleorey/dsh:0.3.0-rc.5` 后 Apply。回滚后若旧版读不了新 `/data`，用升级前的备份恢复。
+- **已遇到的迁移坑（0.3.0-rc.5 → 0.4.0-rc.1）**：`dshmarket 1.88.8` 与 dsh 0.4.0 不兼容（日志 `skipping profile bundle "dshmarket": ... incompatible`）。本镜像默认 `DSH_PLUGIN_AUTOUPDATE=1` 自动升级到 `1.89.1` 并重启；手动等价命令：`docker exec dsh dsh plugin --profile web add dshmarket@latest`。
+- **GHCR 备用源**：`docker pull ghcr.io/victzhang79/dsh:0.4.0-rc.1`（或 `:latest`）；tag 与 Docker Hub 同步。
+
+## 持久化边界（什么会保留）
+
+| 内容 | 重建后 |
+|---|---|
+| `/data`（profiles、会话、插件、凭据、`container/paths.txt`、hooks、apt 清单、nginx 证书） | 保留（需挂载 volume/bind） |
+| `/workspace` 文件 | 挂载了才保留 |
+| `apt/apt-get install` 的包（经包装器） | 后台重装；不锁版本；直接 `/usr/bin/apt` 未记录 |
+| `paths.txt` 映射链接 | 启动时重建 |
+| `/root` 下的 `npm -g`、手工 `/usr`/`/opt` 安装 | 不保留（新镜像会重置） |
+| 镜像自带 dsh/node/pnpm | 随新镜像升级 |
 
 ## Image（镜像）
 

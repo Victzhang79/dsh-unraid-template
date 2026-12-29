@@ -1,0 +1,37 @@
+name: Mirror DSH image to GHCR
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag to mirror from crushleorey/dsh (e.g. latest or 0.4.0-rc.1)"
+        required: true
+        default: latest
+  schedule:
+    # 20:30 UTC = 04:30 Asia/Shanghai, after the 03:00 local nightly build
+    - cron: "30 20 * * *"
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install skopeo
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq skopeo
+      - name: Copy multi-arch image from Docker Hub to GHCR
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACTOR: ${{ github.actor }}
+          TAG: ${{ inputs.tag || 'latest' }}
+        run: |
+          set -euo pipefail
+          echo "Mirroring crushleorey/dsh:${TAG} -> ghcr.io/victzhang79/dsh:${TAG}"
+          skopeo copy --all \
+            --dest-creds "${ACTOR}:${GH_TOKEN}" \
+            "docker://docker.io/crushleorey/dsh:${TAG}" \
+            "docker://ghcr.io/victzhang79/dsh:${TAG}"

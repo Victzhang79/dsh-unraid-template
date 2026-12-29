@@ -21,5 +21,8 @@
   <Config Type="Variable" Name="DSH_TRUSTED_HOST" Target="DSH_TRUSTED_HOST" Value="" Default="" Description="一般留空即可(nginx 已把 Host 重写为 loopback)。若访问域名/反代导致 /api 403, 把访问用的主机名或 IP 填这里"/>
   <Config Type="Variable" Name="DSH_PERMISSION_MODE" Target="DSH_PERMISSION_MODE" Value="danger-full-access" Default="danger-full-access" Description="沙箱模式: 容器内无 bwrap/Landlock, 用 danger-full-access 让 bash 工具免沙箱直接跑。风险自负：agent 可执行任意命令，但容器隔离、只挂 /data 和 /workspace"/>
   <Config Type="Variable" Name="DSH_PREINSTALL_PLUGINS" Target="DSH_PREINSTALL_PLUGINS" Value="dshmarket" Default="dshmarket" Description="可选: 启动时预装的 dsh 插件(空格分隔; 默认 dshmarket 插件市场; 留空=不装)。例: dshmarket；dshmarket @mzzsfy/dsh-auto-trust-all (后者=agent 操作免确认, 谨慎使用)"/>
+  <Config Type="Variable" Name="DSH_PLUGIN_AUTOUPDATE" Target="DSH_PLUGIN_AUTOUPDATE" Value="1" Default="1" Description="启动时检测 dsh 跳过的不兼容插件：1=自动升级到 @latest 并重启一次；0=只告警。"/>
+  <Config Type="Variable" Name="DSH_UID" Target="DSH_UID" Value="" Default="" Description="可选运行 UID（>=100，留空=root 保持不变）；配合 DSH_GID 使用，chown /data /workspace 让 bind mount 文件属主与宿主一致。"/>
+  <Config Type="Variable" Name="DSH_GID" Target="DSH_GID" Value="" Default="" Description="可选运行 GID（>=100，留空=root 保持不变）；与 DSH_UID 同时设置。"/>
   <Config Type="Variable" Name="TZ" Target="TZ" Value="" Default="" Description="容器时区(例 Asia/Shanghai)；留空=Asia/Shanghai"/>
 </Container>
