@@ -18,20 +18,36 @@ permissions:
 jobs:
   mirror:
     runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      ACTOR: ${{ github.actor }}
     steps:
       - name: Install skopeo
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq skopeo
-      - name: Copy multi-arch image from Docker Hub to GHCR
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          ACTOR: ${{ github.actor }}
-          TAG: ${{ inputs.tag || 'latest' }}
+      - name: Resolve tags
+        id: tags
         run: |
           set -euo pipefail
-          echo "Mirroring crushleorey/dsh:${TAG} -> ghcr.io/victzhang79/dsh:${TAG}"
-          skopeo copy --all \
-            --dest-creds "${ACTOR}:${GH_TOKEN}" \
-            "docker://docker.io/crushleorey/dsh:${TAG}" \
-            "docker://ghcr.io/victzhang79/dsh:${TAG}"
+          TAG="${{ inputs.tag }}"
+          if [ -n "$TAG" ]; then
+            echo "tags=$TAG" >> "$GITHUB_OUTPUT"
+          else
+            REG="https://registry.npmjs.org/@deepseek-ai%2Fdsh"
+            NEXT=$(curl -fsS "$REG" | jq -r '."dist-tags".next // empty')
+            LATEST=$(curl -fsS "$REG" | jq -r '."dist-tags".latest // empty')
+            VER=$(printf '%s\n%s\n' "$LATEST" "$NEXT" | grep -v '^$' | sort -V | tail -1)
+            echo "tags=latest ${VER}" >> "$GITHUB_OUTPUT"
+            echo "Resolved upstream tags: latest ${VER}"
+          fi
+      - name: Copy multi-arch images from Docker Hub to GHCR
+        run: |
+          set -euo pipefail
+          for TAG in ${{ steps.tags.outputs.tags }}; do
+            echo "Mirroring crushleorey/dsh:${TAG} -> ghcr.io/victzhang79/dsh:${TAG}"
+            skopeo copy --all \
+              --dest-creds "${ACTOR}:${GH_TOKEN}" \
+              "docker://docker.io/crushleorey/dsh:${TAG}" \
+              "docker://ghcr.io/victzhang79/dsh:${TAG}"
+          done
