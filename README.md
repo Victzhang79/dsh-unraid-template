@@ -32,7 +32,7 @@ DeepSeek 官方 agent harness **dsh** 的 Unraid 公共安装模板：单 tag �
 
 ## FAQ：Settings / 提供方目录打不开？（上游 loopback 限制，本镜像已内置 lanfix）
 
-上游从 **rc.8** 起把「Settings / 提供方目录 / 模型 / 凭据」特权 UI 限制为只能从 **loopback 浏览器**打开。本镜像**已内置 lanfix 补丁**：LAN IP 直接打开 `https://<dsh-ip>/` → 登录 → Settings/提供方/模型/凭据 **直接可用**（无需 SSH 隧道、不会出现 `settings are unavailable in this browser`）。lanfix 只改 `dsh-client-connection` 的 `isLoopback` 判定一行，锚点带 fail-closed 校验（锚点变了构建失败并回滚旧镜像，不会静默丢补丁）。已验证至 **0.4.0-rc.1**。
+上游从 **rc.8** 起把「Settings / 提供方目录 / 模型 / 凭据」特权 UI 限制为只能从 **loopback 浏览器**打开。本镜像**已内置 lanfix 补丁**：LAN IP 直接打开 `https://<dsh-ip>/` → 登录 → Settings/提供方/模型/凭据 **直接可用**（无需 SSH 隧道、不会出现 `settings are unavailable in this browser`）。lanfix 只改 `dsh-client-connection` 的 `isLoopback` 判定一行，锚点带 fail-closed 校验（锚点变了构建失败并回滚旧镜像，不会静默丢补丁）。已验证至 **0.4.0-rc.2**。
 
 > 若跑的是上游原版/未打补丁镜像，才需要 loopback 入口：`ssh -N -L <port>:<dsh-ip>:443 <跳板机>` 后浏览器开 `https://localhost:<port>`（接受一次自签证书警告）。
 
@@ -97,13 +97,13 @@ volumes:
 - **升级前**：先备份 `/data`（`tar czf dsh-data-$(date +%F).tgz -C /mnt/user/appdata/dsh/home .`），尤其是跨 rc 大版本时。`/data` 里的会话/插件/凭据不会被镜像覆盖，但上游 schema 变更不可逆。
 - **回滚镜像**：
   ```bash
-  docker pull crushleorey/dsh:0.4.0-rc.2   # 上一版（multi-arch）
-  # compose 把 image 改成 crushleorey/dsh:0.4.0-rc.2，Unraid 模板把 Repository 改成同值
+  docker pull crushleorey/dsh:0.4.0-rc.1   # 上一版（multi-arch）
+  # compose 把 image 改成 crushleorey/dsh:0.4.0-rc.1，Unraid 模板把 Repository 改成同值
   docker compose up -d
   ```
-  或 Unraid 模板把 Repository 改为 `crushleorey/dsh:0.4.0-rc.2` 后 Apply。回滚后若旧版读不了新 `/data`，用升级前的备份恢复。
+  或 Unraid 模板把 Repository 改为 `crushleorey/dsh:0.4.0-rc.1` 后 Apply。回滚后若旧版读不了新 `/data`，用升级前的备份恢复。
 - **已遇到的迁移坑（0.3.0-rc.5 → 0.4.0-rc.1）**：`dshmarket 1.88.8` 与 dsh 0.4.0 不兼容（日志 `skipping profile bundle "dshmarket": ... incompatible`）。本镜像默认 `DSH_PLUGIN_AUTOUPDATE=1` 自动升级到 `1.89.1` 并重启；手动等价命令：`docker exec dsh dsh plugin --profile web add dshmarket@latest`。
-- **GHCR 备用源**：`docker pull ghcr.io/victzhang79/dsh:0.4.0-rc.1`（或 `:latest`）；自动镜像 `latest` + 当前 npm 版本 tag，其他 tag 可在 Actions 手动 workflow_dispatch。
+- **GHCR 备用源**：`docker pull ghcr.io/victzhang79/dsh:0.4.0-rc.2`（或 `:latest`）；自动镜像 `latest` + 当前 npm 版本 tag，其他 tag 可在 Actions 手动 workflow_dispatch。
 
 ## 持久化边界（什么会保留）
 
